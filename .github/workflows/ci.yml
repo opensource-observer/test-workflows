@@ -1,0 +1,48 @@
+# Test harness for merge-queue retry experiments. Behavior per commit comes
+# from ci-control.env; see that file.
+name: ci
+
+on:
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  work:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show run context
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MG_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
+        run: scripts/context.sh
+      - name: Work
+        run: scripts/work.sh
+
+  verdict:
+    needs: work
+    if: ${{ !cancelled() && needs.work.result == 'failure' }}
+    runs-on: ubuntu-latest
+    outputs:
+      interrupted: ${{ steps.verdict.outputs.interrupted }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: verdict
+        run: scripts/verdict.sh
+
+  status:
+    name: ${{ needs.verdict.outputs.interrupted == 'true' && 'required-status (interrupted)' || 'required-status' }}
+    needs: [work, verdict]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          WORK_RESULT: ${{ needs.work.result }}
+          INTERRUPTED: ${{ needs.verdict.outputs.interrupted }}
+        run: scripts/status.sh
