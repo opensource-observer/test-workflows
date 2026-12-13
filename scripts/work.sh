@@ -3,6 +3,8 @@
 set -euo pipefail
 # shellcheck disable=SC1091
 source ci-control.env
+# Modes apply to merge-queue runs only; PR and dispatch runs always pass.
+[ "${GITHUB_EVENT_NAME}" = "merge_group" ] || MODE=pass
 echo "mode=${MODE} attempt=${GITHUB_RUN_ATTEMPT} sleeping ${SLEEP_SECONDS}s"
 sleep "${SLEEP_SECONDS}"
 case "${MODE}" in
