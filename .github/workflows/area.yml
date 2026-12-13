@@ -1,0 +1,44 @@
+# One cached CI area. On merge_group, and on a dispatched retry, runs with the
+# same key share one FIFO queue; other events keep a per-ref cancel group.
+name: area
+
+on:
+  workflow_dispatch:
+    inputs:
+      key:
+        type: string
+        default: ""
+      retry:
+        type: string
+        default: "false"
+      sleep:
+        type: string
+        default: "90"
+  workflow_call:
+    inputs:
+      key:
+        type: string
+        default: ""
+      sleep:
+        type: string
+        default: "90"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ (github.event_name == 'merge_group' || inputs.retry == 'true') && format('q-{0}', inputs.key) || format('area-{0}-{1}', github.ref, github.event_name) }}
+  cancel-in-progress: ${{ !(github.event_name == 'merge_group' || inputs.retry == 'true') }}
+  queue: ${{ (github.event_name == 'merge_group' || inputs.retry == 'true') && 'max' || 'single' }}
+
+jobs:
+  area-work:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          EVENT_NAME: ${{ github.event_name }}
+          KEY: ${{ inputs.key }}
+          RETRY: ${{ inputs.retry }}
+          SLEEP: ${{ inputs.sleep }}
+        run: scripts/area.sh
