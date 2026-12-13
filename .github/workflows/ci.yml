@@ -11,6 +11,11 @@ permissions:
   contents: read
 
 jobs:
+  area:
+    uses: ./.github/workflows/area.yml
+    with:
+      key: k1
+
   work:
     runs-on: ubuntu-latest
     steps:
