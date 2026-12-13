@@ -1,0 +1,28 @@
+name: gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        required: true
+      state:
+        required: true
+        type: choice
+        options: [pending, success, failure]
+      context:
+        default: ci-gate
+
+permissions:
+  statuses: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha }}
+          STATE: ${{ inputs.state }}
+          CONTEXT: ${{ inputs.context }}
+        run: scripts/post-status.sh
